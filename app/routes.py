@@ -8,3 +8,11 @@ app = Flask(__name__)
 def get_user(user_id):
     row = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     return jsonify(dict(row)) if row else (jsonify({"error": "not found"}), 404)
+
+
+@app.route("/users/search")
+def search_users():
+    name = request.args.get("name")
+    query = f"SELECT * FROM users WHERE name LIKE '%{name}%'"
+    rows = db.execute(query).fetchall()
+    return jsonify([dict(r) for r in rows])
