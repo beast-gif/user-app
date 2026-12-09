@@ -36,3 +36,29 @@ def test_search_without_name_returns_all(client):
     resp = client.get("/users/search")
     assert resp.status_code == 200
     assert len(resp.get_json()) == 3
+
+
+def test_search_with_name_matches_substring(client):
+    resp = client.get("/users/search?name=ali")
+    assert resp.status_code == 200
+    assert sorted(u["name"] for u in resp.get_json()) == ["alicia", "alice"] or sorted(
+        u["name"] for u in resp.get_json()
+    ) == ["alice", "alicia"]
+
+
+def test_search_no_match_returns_empty(client):
+    resp = client.get("/users/search?name=zzz")
+    assert resp.status_code == 200
+    assert resp.get_json() == []
+
+
+def test_search_sql_injection_is_not_executed(client):
+    resp = client.get("/users/search", query_string={"name": "' OR '1'='1"})
+    assert resp.status_code == 200
+    assert resp.get_json() == []
+
+
+def test_search_name_with_quote_does_not_error(client):
+    resp = client.get("/users/search", query_string={"name": "O'Brien"})
+    assert resp.status_code == 200
+    assert resp.get_json() == []
